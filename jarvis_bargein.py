@@ -39,6 +39,13 @@ MIN_CHARS = 3
 SIMILARITY_LIMIT = 0.6
 WAKE_WORDS = ("ジャービス", "じゃーびす", "jarvis")
 
+# これだけで割り込んだときは「止めるだけ」にして、返事を返さない。
+STOP_WORDS = (
+    "待って", "まって", "ストップ", "止まって", "とまって", "止めて", "やめて",
+    "黙って", "静かに", "キャンセル", "ちょっと",
+)
+MAX_STOP_CHARS = 12
+
 _lock = threading.Lock()
 _pending = []
 
@@ -81,6 +88,13 @@ def _looks_like_own_voice(heard, spoken_sentences):
     return False
 
 
+def _is_stop_only(heard):
+    """「ちょっと待って」のような中断の合図だけなら、指示としては拾わない。"""
+    if len(heard) > MAX_STOP_CHARS:
+        return False
+    return any(word in heard for word in STOP_WORDS)
+
+
 def _listen_for_interrupt(spoken_text, stop_event, on_interrupt):
     """読み上げ中に発話を待つ。拾えたら on_interrupt() を呼んで戻る。"""
     sentences = [_norm(part) for part in re.split(r"[。！？\n]", str(spoken_text))]
@@ -115,6 +129,10 @@ def _listen_for_interrupt(spoken_text, stop_event, on_interrupt):
                     continue  # 自分の声を拾っただけ
                 if WAKE_ONLY and not any(word in heard for word in WAKE_WORDS):
                     continue
+
+                if _is_stop_only(heard):
+                    on_interrupt()
+                    return
 
                 with _lock:
                     _pending.append(text)
