@@ -24,6 +24,7 @@ from pycaw.pycaw import AudioUtilities
 # 画面を見る機能（別ファイルのアドオン）
 from jarvis_vision import handle_vision_command
 import jarvis_bargein
+import jarvis_tools
 
 
 # =========================================================
@@ -4020,7 +4021,28 @@ def process_command(
     # =====================================================
 
     print("AIに質問しています...")
-    speak(ask_ai(text), source="conversation")
+
+    # 合言葉で拾えなかった発話は、AIが道具を選んで実行する
+    try:
+        answer, used_tools = jarvis_tools.ask_with_tools(
+            text,
+            namespace=globals(),
+            history=conversation_history
+        )
+    except Exception as e:
+        debug_log(f"[TOOLS] failed: {e!r}")
+        answer, used_tools = ask_ai(text), []
+
+    if not answer:
+        answer = ask_ai(text)
+
+    if used_tools:
+        conversation_history.append({"role": "user", "content": text})
+        conversation_history.append({"role": "assistant", "content": answer})
+        conversation_history[:] = conversation_history[-MAX_HISTORY_MESSAGES:]
+        save_json(HISTORY_FILE, conversation_history)
+
+    speak(answer, source="conversation")
 
     return True
 
