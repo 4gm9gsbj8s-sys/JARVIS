@@ -21,6 +21,9 @@ from pathlib import Path
 from openai import OpenAI
 from pycaw.pycaw import AudioUtilities
 
+# 画面を見る機能（別ファイルのアドオン）
+from jarvis_vision import handle_vision_command
+
 
 # =========================================================
 # JARVIS 設定
@@ -4008,6 +4011,13 @@ def process_command(
                 )
 
             return True
+
+
+    # =====================================================
+    # 画面を見る（視覚）
+    # =====================================================
+    if handle_vision_command(text, speak=speak):
+        return True
 
 
     # =====================================================
