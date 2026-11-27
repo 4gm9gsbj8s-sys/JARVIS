@@ -23,6 +23,7 @@ from pycaw.pycaw import AudioUtilities
 
 # 画面を見る機能（別ファイルのアドオン）
 from jarvis_vision import handle_vision_command
+import jarvis_bargein
 
 
 # =========================================================
@@ -302,28 +303,17 @@ def speak(text, source="command"):
         return
 
     with TTS_LOCK:
-        engine = None
         try:
-            engine = pyttsx3.init("sapi5")
-            engine.setProperty("rate", TTS_RATE)
-            engine.setProperty("volume", TTS_VOLUME)
-            debug_log(f"[TTS] engine initialized: source={source!r}")
-
-            engine.say(speech_text)
-            debug_log(f"[TTS] engine.say queued: source={source!r}")
-            debug_log(f"[TTS] runAndWait start: source={source!r}")
-            engine.runAndWait()
-            debug_log(f"[TTS] runAndWait complete: source={source!r}")
+            debug_log(f"[TTS] speak start: source={source!r}")
+            jarvis_bargein.speak(
+                speech_text,
+                rate=TTS_RATE,
+                volume=TTS_VOLUME
+            )
+            debug_log(f"[TTS] speak complete: source={source!r}")
         except Exception as e:
             debug_log(f"[TTS] exception: source={source!r}, error={e!r}")
             print("音声出力エラー:", e)
-        finally:
-            if engine is not None:
-                try:
-                    engine.stop()
-                    debug_log(f"[TTS] engine stopped: source={source!r}")
-                except Exception as e:
-                    debug_log(f"[TTS] engine stop exception: source={source!r}, error={e!r}")
 
 
 # =========================================================
@@ -2462,6 +2452,11 @@ def keyboard_listener():
 
 
 def get_next_input():
+
+    # 読み上げ中に話しかけられた発話を優先して処理する。
+    interrupted = jarvis_bargein.pop_interrupted()
+    if interrupted:
+        return interrupted
 
     try:
         return keyboard_queue.get_nowait()
