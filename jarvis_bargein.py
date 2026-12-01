@@ -134,6 +134,7 @@ def _listen_for_interrupt(spoken_text, stop_event, on_interrupt):
                     on_interrupt()
                     return
 
+                print("聞き取り（割り込み）：" + text)
                 with _lock:
                     _pending.append(text)
                 on_interrupt()

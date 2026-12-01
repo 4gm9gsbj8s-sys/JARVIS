@@ -36,6 +36,8 @@ import json
 import os
 import sys
 
+import jarvis_dryrun
+
 # 画像・文章と同じモデルを使ってよい。道具に対応したモデル名に変える場合はここ。
 MODEL = os.getenv("JARVIS_TOOL_MODEL", "gpt-5.6-luna")
 MAX_ROUNDS = 3
@@ -218,8 +220,10 @@ def _close_target(namespace, target):
 
 
 def execute(namespace, name, arguments):
-    """道具を1つ実行して、結果を文字列で返す。"""
+    """道具を1つ実行して、結果を文字列で返す（試運転中は実行しない）。"""
     arguments = arguments or {}
+    if jarvis_dryrun.is_enabled():
+        return jarvis_dryrun.report_tool(name, arguments)
     with _silenced(namespace):
         try:
             if name == "get_pc_status":
@@ -290,9 +294,16 @@ def ask_with_tools(user_input, namespace, history=None):
 
     used = []
     for _ in range(MAX_ROUNDS):
+        instructions = INSTRUCTIONS
+        if jarvis_dryrun.is_enabled():
+            instructions += (
+                "\nいまは試運転モードです。道具は実行されません。"
+                "実際には実行していないこと、何をしようとしたかだけを短く伝えてください。"
+            )
+
         response = client.responses.create(
             model=MODEL,
-            instructions=INSTRUCTIONS,
+            instructions=instructions,
             input=messages,
             tools=TOOL_SPECS,
             tool_choice="auto",

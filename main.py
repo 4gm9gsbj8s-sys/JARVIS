@@ -25,6 +25,7 @@ from pycaw.pycaw import AudioUtilities
 from jarvis_vision import handle_vision_command
 import jarvis_bargein
 import jarvis_tools
+import jarvis_dryrun
 
 
 # =========================================================
@@ -3395,6 +3396,10 @@ def process_command(
         details=text
     )
 
+    # 「試運転」で操作を実行しないモードに切り替える
+    if jarvis_dryrun.handle_command(text, speak=speak):
+        return True
+
     if handle_shutdown_confirmation(text, preserve_pending=_compound_dispatch):
         return True
 
@@ -4166,6 +4171,9 @@ def main():
         "========================================"
     )
     print()
+
+    # 試運転モードの準備（環境変数 JARVIS_DRY_RUN=1 なら起動時からON）
+    jarvis_dryrun.install(globals())
 
     print("待機中は『ジャービス』で会話を開始します。")
     print("会話中はウェイクワード不要です。『おやすみ』で待機に戻ります。")
