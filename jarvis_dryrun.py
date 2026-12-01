@@ -23,7 +23,8 @@ import os
 DRY_RUN_ENV = os.getenv("JARVIS_DRY_RUN", "0") == "1"
 
 ON_WORDS = ("試運転", "ドライラン", "お試しモード", "実行しないモード")
-OFF_WORDS = ("試運転やめ", "試運転をやめ", "試運転オフ", "試運転解除", "ドライランやめ")
+# 「試運転」＋これらが入っていればOFF扱い（辞めて/止めて/終わって などの揺れを吸収）
+OFF_HINTS = ("やめ", "辞め", "止め", "終わ", "オフ", "解除", "抜け", "off")
 
 # 実行を止める操作。読み取り系（時刻・PC状態・一覧）はそのまま動かす。
 ACTIONS = {
@@ -113,14 +114,18 @@ def handle_command(text, speak=None):
 
     say = speak or (lambda message, **kwargs: print("JARVIS：" + message))
 
-    if any(word in command for word in OFF_WORDS):
+    lowered = command.lower()
+    mode_word = any(word in command for word in ON_WORDS)
+    off_hint = any(word in lowered for word in OFF_HINTS)
+
+    if mode_word and off_hint:
         if set_enabled(False):
             say("試運転を終わりにしました。操作が実行されるようになります。")
         else:
             say("試運転は入っていません。")
         return True
 
-    if any(word in command for word in ON_WORDS):
+    if mode_word:
         if set_enabled(True):
             say("試運転モードにしました。操作は実行せず、何をしようとしたかだけ伝えます。")
         else:

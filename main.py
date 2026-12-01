@@ -26,6 +26,7 @@ from jarvis_vision import handle_vision_command
 import jarvis_bargein
 import jarvis_tools
 import jarvis_dryrun
+import jarvis_stt
 
 
 # =========================================================
@@ -2392,8 +2393,10 @@ def listen(timeout=1):
                 phrase_time_limit=PHRASE_TIME_LIMIT
             )
 
-        text = recognizer.recognize_google(
+        text = jarvis_stt.recognize(
             audio,
+            recognizer,
+            client=client,
             language="ja-JP"
         )
 

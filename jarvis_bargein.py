@@ -31,6 +31,8 @@ import unicodedata
 
 import speech_recognition as sr
 
+import jarvis_stt
+
 BARGE_IN = os.getenv("BARGE_IN", "1") != "0"
 WAKE_ONLY = os.getenv("BARGE_IN_WAKE", "0") == "1"
 GRACE_SECONDS = float(os.getenv("BARGE_IN_GRACE", "0.7"))
@@ -117,8 +119,11 @@ def _listen_for_interrupt(spoken_text, stop_event, on_interrupt):
                     return
 
                 try:
-                    text = recognizer.recognize_google(audio, language="ja-JP")
+                    text = jarvis_stt.recognize(audio, recognizer, language="ja-JP")
                 except Exception:
+                    continue
+
+                if not text:
                     continue
 
                 text = str(text or "").strip()
